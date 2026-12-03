@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Beatsync Pro</title>
+<style>
+  /* Premium Dark UI */
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body { background: #0f0f13; color: #ffffff; display: flex; flex-direction: column; min-height: 100vh; align-items: center; justify-content: center; padding: 20px; }
+  
+  .app-container { width: 100%; max-width: 450px; background: #1a1a24; padding: 30px 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid #2a2a3a; }
+  
+  /* Typography */
+  h1 { text-align: center; font-size: 28px; margin-bottom: 5px; background: linear-gradient(90deg, #1DB954, #1ed760); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800; }
+  p.subtitle { text-align: center; color: #888; font-size: 14px; margin-bottom: 25px; }
+  h2 { font-size: 18px; margin-bottom: 15px; color: #eee; }
+  
+  /* Inputs & Buttons */
+  input[type="text"] { width: 100%; padding: 14px; margin-bottom: 15px; border: 1px solid #333; border-radius: 12px; background: #242432; color: #fff; font-size: 16px; outline: none; transition: 0.3s; }
+  input[type="text"]:focus { border-color: #1DB954; }
+  
+  button { width: 100%; padding: 15px; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; margin-bottom: 12px; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 10px; }
+  button:active { transform: scale(0.97); }
+  .btn-primary { background: #1DB954; color: #000; }
+  .btn-primary:hover { background: #1ed760; }
+  .btn-secondary { background: #2a2a3a; color: #fff; }
+  .btn-secondary:hover { background: #3a3a4a; }
+  .btn-danger { background: #e53935; color: #fff; }
+  
+  /* File Upload Area */
+  .upload-area { border: 2px dashed #444; border-radius: 12px; padding: 20px; text-align: center; margin-bottom: 15px; cursor: pointer; transition: 0.3s; position: relative; }
+  .upload-area:hover { border-color: #1DB954; background: #1e1e2a; }
+  .upload-area input[type="file"] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+  .upload-area p { color: #aaa; font-size: 14px; margin-top: 5px; }
+  
+  /* Status & Code */
+  .status-box { background: #242432; padding: 12px; border-radius: 10px; text-align: center; font-size: 14px; color: #aaa; margin-bottom: 20px; border-left: 4px solid #1DB954; }
+  .room-code-box { background: #2a2a3a; padding: 15px; border-radius: 12px; text-align: center; margin-bottom: 20px; }
+  .room-code-box span { font-size: 32px; font-weight: 800; letter-spacing: 6px; color: #1DB954; }
+  
+  /* Audio Player */
+  audio { width: 100%; margin-top: 15px; border-radius: 12px; outline: none; }
+  audio::-webkit-media-controls-panel { background-color: #242432; }
+  
+  /* Utilities */
+  .hidden { display: none !important; }
+  .flex-row { display: flex; gap: 10px; }
+  .flex-row button { flex: 1; }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <h1>Beatsync Pro</h1>
+  <p class="subtitle">Sync your music across all devices</p>
+
+  <!-- SCREEN 1: Home Dashboard -->
+  <div id="screen-home">
+    <h2>Get Started</h2>
+    <button class="btn-primary" onclick="createRoom()">🎧 Host a Room</button>
+    <button class="btn-secondary" onclick="showJoin()">🔗 Join a Room</button>
+  </div>
+
+  <!-- SCREEN 2: Join Room -->
+  <div id="screen-join" class="hidden">
+    <h2>Join Room</h2>
+    <input type="text" id="joinCode" placeholder="Enter 6-digit Room Code" maxlength="6" style="text-transform: uppercase; text-align: center; letter-spacing: 2px;">
+    <div class="flex-row">
+      <button class="btn-primary" onclick="joinRoom()">Join</button>
+      <button class="btn-secondary" onclick="showHome()">Back</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 3: Host Dashboard -->
+  <div id="screen-host" class="hidden">
+    <div class="status-box" id="hostStatus">Waiting for connection...</div>
+    <div class="room-code-box">
+      <p style="font-size: 12px; color: #888; margin-bottom: 5px;">ROOM CODE</p>
+      <span id="displayCode">------</span>
+    </div>
+    
+    <h2>Load Audio</h2>
+    <div class="upload-area">
+      <input type="file" id="audioFile" accept="audio/*" onchange="handleFileUpload(event)">
+      <div style="font-size: 24px; margin-bottom: 5px;">📁</div>
+      <p>Click to select MP3 / WAV file</p>
+    </div>
+    
+    <audio id="audioPlayer" controls class="hidden"></audio>
+    
+    <div class="flex-row" style="margin-top: 15px;">
+      <button class="btn-danger" onclick="leaveRoom()">Leave Room</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 4: Guest Dashboard -->
+  <div id="screen-guest" class="hidden">
+    <div class="status-box" id="guestStatus">Connecting to host...</div>
+    <div class="room-code-box">
+      <p style="font-size: 12px; color: #888; margin-bottom: 5px;">CONNECTED TO ROOM</p>
+      <span id="guestDisplayCode">------</span>
+    </div>
+    
+    <p style="text-align:center; color:#aaa; margin-bottom: 20px; font-size:14px;">
+      🎵 Waiting for host to play music...<br>
+      <i>(Controls are locked for guests)</i>
+    </p>
+    
+    <audio id="guestPlayer" controls class="hidden"></audio>
+    
+    <div class="flex-row" style="margin-top: 15px;">
+      <button class="btn-danger" onclick="leaveRoom()">Leave Room</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// --- Globals ---
+let ws;
+let isHost = false;
+let roomId = null;
+let clockOffset = 0;
+const hostPlayer = document.getElementById('audioPlayer');
+const guestPlayer = document.getElementById('guestPlayer');
+
+// --- Navigation Functions ---
+function showScreen(screenId) {
+  ['screen-home', 'screen-join', 'screen-host', 'screen-guest'].forEach(id => {
+    document.getElementById(id).classList.add('hidden');
+  });
+  document.getElementById(screenId).classList.remove('hidden');
+}
+
+function showHome() { showScreen('screen-home'); }
+function showJoin() { showScreen('screen-join'); }
+function leaveRoom() { location.reload(); }
+
+// --- WebSocket Setup ---
+function connectWS(onOpen) {
+  const protocol = location.protocol === 'https:' ? 'wss://' : 'ws://';
+  ws = new WebSocket(protocol + location.host);
+
+  ws.onopen = () => {
+    onOpen();
+    startClockSync();
+  };
+
+  ws.onmessage = (e) => handleServerMsg(JSON.parse(e.data));
+  ws.onclose = () => {
+    document.getElementById('hostStatus').innerText = "Disconnected.";
+    document.getElementById('guestStatus').innerText = "Disconnected.";
+  };
+}
+
+// --- Host Actions ---
+function createRoom() {
+  connectWS(() => {
+    ws.send(JSON.stringify({ type: 'create' }));
+  });
+}
+
+function handleFileUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  
+  // Show host player
+  hostPlayer.classList.remove('hidden');
+  hostPlayer.src = URL.createObjectURL(file);
+  document.getElementById('hostStatus').innerText = "Audio Loaded. Ready to play.";
+  
+  // NOTE: For cross-device sync, you will need to upload to cloud and send URL. 
+  // For now, this tests same-device.
+  ws.send(JSON.stringify({ type: 'load-audio', url: 'PLACEHOLDER_CLOUD_URL' }));
+}
+
+// --- Guest Actions ---
+function joinRoom() {
+  const code = document.getElementById('joinCode').value.toUpperCase().trim();
+  if (!code) return alert("Please enter a room code");
+  connectWS(() => {
+    ws.send(JSON.stringify({ type: 'join', roomId: code }));
+  });
+}
+
+// --- Message Handler ---
+function handleServerMsg(msg) {
+  if (msg.type === 'room-created') {
+    roomId = msg.roomId;
+    isHost = true;
+    showScreen('screen-host');
+    document.getElementById('displayCode').innerText = roomId;
+    document.getElementById('hostStatus').innerText = "Room created. Select a song.";
+  } 
+  else if (msg.type === 'joined') {
+    roomId = msg.roomId;
+    isHost = false;
+    showScreen('screen-guest');
+    document.getElementById('guestDisplayCode').innerText = roomId;
+    document.getElementById('guestStatus').innerText = "Connected! Waiting for host to play.";
+  } 
+  else if (msg.type === 'error') {
+    alert(msg.msg);
+    showHome();
+  }
+  else if (msg.type === 'play') {
+    const delay = (msg.execAt - getServerTime()) / 1000;
+    const playAction = () => {
+      guestPlayer.currentTime = msg.position;
+      guestPlayer.play().catch(e => console.log("Autoplay blocked", e));
+    };
+    if (delay > 0) setTimeout(playAction, delay * 1000);
+    else playAction();
+  }
+  else if (msg.type === 'pause') guestPlayer.pause();
+  else if (msg.type === 'seek') guestPlayer.currentTime = msg.position;
+  else if (msg.type === 'host-left') { alert("Host left the room."); location.reload(); }
+  else if (msg.type === 'pong') {
+    const t1 = msg.t0;
+    const t2 = msg.serverTime;
+    const t3 = Date.now();
+    const roundTrip = t3 - t1;
+    clockOffset = t2 - (t1 + roundTrip / 2); 
+  }
+}
+
+// --- Clock Sync ---
+function startClockSync() {
+  setInterval(() => {
+    if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'ping', t0: Date.now() }));
+  }, 3000);
+}
+function getServerTime() { return Date.now() + clockOffset; }
+
+// --- Host Controls (Listeners) ---
+hostPlayer.addEventListener('play', () => {
+  if (isHost && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'play', position: hostPlayer.currentTime }));
+});
+hostPlayer.addEventListener('pause', () => {
+  if (isHost && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'pause', position: hostPlayer.currentTime }));
+});
+hostPlayer.addEventListener('seeked', () => {
+  if (isHost && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'seek', position: hostPlayer.currentTime }));
+});
+</script>
+</body>
+</html>
